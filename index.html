@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChangeLog AI - Transform Git Commits into Beautiful Changelogs</title>
+    <meta name="description" content="Convert messy git commit history into professional, user-friendly changelogs with AI. Perfect for releases, documentation, and stakeholder updates.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --bg: #0f172a;
+            --bg-card: #1e293b;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --code-bg: #0d1117;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        header {
+            padding: 40px 0 60px;
+            text-align: center;
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.1) 0%, transparent 100%);
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        .tagline {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        .badges {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: var(--bg-card);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            border: 1px solid var(--border);
+        }
+
+        main {
+            padding: 40px 0;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .panel-body {
+            padding: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 400px;
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            color: var(--text);
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .options {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .option label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        select {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: var(--text);
+            font-size: 0.875rem;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .output {
+            min-height: 400px;
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            color: #1e293b;
+            overflow-y: auto;
+        }
+
+        .output h2 {
+            font-size: 1.5rem;
+            margin-bottom: 16px;
+            color: #0f172a;
+        }
+
+        .output h3 {
+            font-size: 1.125rem;
+            margin: 20px 0 12px;
+            color: #0f172a;
+        }
+
+        .output ul {
+            margin-left: 20px;
+            margin-bottom: 16px;
+        }
+
+        .output li {
+            margin-bottom: 8px;
+        }
+
+        .output .type-feat { color: #10b981; }
+        .output .type-fix { color: #ef4444; }
+        .output .type-docs { color: #3b82f6; }
+        .output .type-refactor { color: #f59e0b; }
+        .output .type-perf { color: #8b5cf6; }
+        .output .type-test { color: #06b6d4; }
+        .output .type-chore { color: #6b7280; }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 60px;
+        }
+
+        @media (max-width: 768px) {
+            .features {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .feature {
+            background: var(--bg-card);
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .feature-icon {
+            font-size: 2rem;
+            margin-bottom: 12px;
+        }
+
+        .feature h3 {
+            margin-bottom: 8px;
+        }
+
+        .feature p {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .loading {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .placeholder {
+            color: var(--text-muted);
+            text-align: center;
+            padding: 100px 40px;
+        }
+
+        .placeholder-icon {
+            font-size: 3rem;
+            margin-bottom: 16px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px 0;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        footer a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        .api-note {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--primary);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+            font-size: 0.875rem;
+        }
+
+        .api-note input {
+            width: 100%;
+            margin-top: 8px;
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+            color: var(--text);
+            font-size: 0.875rem;
+        }
+
+        .api-note input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1 class="logo">ChangeLog<span>AI</span></h1>
+            <p class="tagline">Transform messy git commits into beautiful, professional changelogs</p>
+            <div class="badges">
+                <span class="badge">🚀 Semantic Versioning</span>
+                <span class="badge">📋 Multiple Formats</span>
+                <span class="badge">🎨 Beautiful Output</span>
+                <span class="badge">⚡ AI-Powered</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="api-note">
+            <strong>🔑 OpenAI API Key</strong> (stored locally in your browser)
+            <input type="password" id="apiKey" placeholder="sk-..." value="">
+        </div>
+
+        <div class="grid">
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">📝 Git Commits</span>
+                    <button class="btn btn-secondary" onclick="loadExample()" style="padding: 6px 12px; font-size: 0.75rem;">Load Example</button>
+                </div>
+                <div class="panel-body">
+                    <div class="options">
+                        <div class="option">
+                            <label>Format:</label>
+                            <select id="outputFormat">
+                                <option value="markdown">Markdown</option>
+                                <option value="html">HTML</option>
+                                <option value="json">JSON</option>
+                                <option value="keepachangelog">Keep a Changelog</option>
+                            </select>
+                        </div>
+                        <div class="option">
+                            <label>Group by:</label>
+                            <select id="groupBy">
+                                <option value="type">Commit Type</option>
+                                <option value="scope">Scope/Module</option>
+                                <option value="date">Date</option>
+                            </select>
+                        </div>
+                        <div class="option">
+                            <label>Version:</label>
+                            <input type="text" id="version" placeholder="1.0.0" style="width: 80px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px; color: var(--text); font-size: 0.875rem;">
+                        </div>
+                    </div>
+                    <textarea id="commits" placeholder="Paste your git commits here...
+
+Example formats supported:
+- git log --oneline
+- git log --pretty=format:'%h %s'
+- Raw commit messages (one per line)
+- Conventional commits (feat:, fix:, etc.)
+
+Try the 'Load Example' button to see it in action!"></textarea>
+                    <div class="actions">
+                        <button class="btn" onclick="generateChangelog()">
+                            ✨ Generate Changelog
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">📄 Generated Changelog</span>
+                    <div>
+                        <button class="btn btn-secondary" onclick="copyOutput()" style="padding: 6px 12px; font-size: 0.75rem;">Copy</button>
+                        <button class="btn btn-secondary" onclick="downloadOutput()" style="padding: 6px 12px; font-size: 0.75rem; margin-left: 8px;">Download</button>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <div class="loading" id="loading">
+                        <div class="spinner"></div>
+                        <span>AI is analyzing your commits...</span>
+                    </div>
+                    <div class="output" id="output">
+                        <div class="placeholder">
+                            <div class="placeholder-icon">📋</div>
+                            <p>Your beautiful changelog will appear here</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="features">
+            <div class="feature">
+                <div class="feature-icon">🧠</div>
+                <h3>AI-Powered Analysis</h3>
+                <p>Understands commit context, groups related changes, and writes human-friendly descriptions.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">📚</div>
+                <h3>Multiple Formats</h3>
+                <p>Export as Markdown, HTML, JSON, or Keep a Changelog format for any documentation need.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🏷️</div>
+                <h3>Smart Categorization</h3>
+                <p>Automatically categorizes commits into features, fixes, docs, refactors, and more.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🎯</div>
+                <h3>SemVer Aware</h3>
+                <p>Suggests version bumps based on commit types following semantic versioning.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">⚡</div>
+                <h3>Instant Results</h3>
+                <p>Generate changelogs in seconds, not hours of manual writing and formatting.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🔒</div>
+                <h3>Privacy First</h3>
+                <p>Your API key stays in your browser. Nothing stored on our servers.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>Built with 🧙‍♂️ by <a href="https://github.com/wagecage">Denken</a> | <a href="https://github.com/wagecage/changelog-ai">View on GitHub</a></p>
+        </div>
+    </footer>
+
+    <script>
+        // Load API key from localStorage
+        const apiKeyInput = document.getElementById('apiKey');
+        apiKeyInput.value = localStorage.getItem('openai_api_key') || '';
+        apiKeyInput.addEventListener('change', () => {
+            localStorage.setItem('openai_api_key', apiKeyInput.value);
+        });
+
+        const exampleCommits = `a1b2c3d feat(auth): add OAuth2 login with Google
+b2c3d4e fix(api): resolve race condition in user fetch
+c3d4e5f docs: update README with installation steps
+d4e5f6g refactor(db): migrate to connection pooling
+e5f6g7h feat(dashboard): add real-time analytics charts
+f6g7h8i fix(ui): correct mobile navigation overflow
+g7h8i9j perf(api): add Redis caching for hot queries
+h8i9j0k test: add unit tests for payment module
+i9j0k1l chore: update dependencies to latest versions
+j0k1l2m feat(export): support CSV and PDF exports
+k1l2m3n fix(auth): handle expired refresh tokens gracefully
+l2m3n4o docs(api): add OpenAPI specification
+m3n4o5p refactor: extract shared validation utilities
+n4o5p6q feat(notifications): add email digest preferences
+o5p6q7r fix(search): improve fuzzy matching accuracy`;
+
+        function loadExample() {
+            document.getElementById('commits').value = exampleCommits;
+            document.getElementById('version').value = '2.1.0';
+        }
+
+        async function generateChangelog() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const commits = document.getElementById('commits').value.trim();
+            const format = document.getElementById('outputFormat').value;
+            const groupBy = document.getElementById('groupBy').value;
+            const version = document.getElementById('version').value.trim() || '1.0.0';
+
+            if (!apiKey) {
+                alert('Please enter your OpenAI API key');
+                return;
+            }
+
+            if (!commits) {
+                alert('Please paste some git commits');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            const output = document.getElementById('output');
+
+            loading.classList.add('active');
+            output.style.display = 'none';
+
+            const prompt = `You are a changelog generator. Transform these git commits into a professional changelog.
+
+Commits:
+${commits}
+
+Requirements:
+- Version: ${version}
+- Format: ${format}
+- Group by: ${groupBy}
+- Use clear, user-friendly language (not developer jargon)
+- Categorize into: Features, Bug Fixes, Documentation, Performance, Refactoring, Tests, Chores
+- Omit empty categories
+- Add brief summaries where helpful
+- For markdown/HTML, use appropriate formatting
+- For JSON, return structured data
+- For Keep a Changelog, follow https://keepachangelog.com format
+
+Generate the changelog now:`;
+
+            try {
+                const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-4o-mini',
+                        messages: [{ role: 'user', content: prompt }],
+                        temperature: 0.7,
+                        max_tokens: 2000
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'API request failed');
+                }
+
+                const data = await response.json();
+                const changelog = data.choices[0].message.content;
+
+                loading.classList.remove('active');
+                output.style.display = 'block';
+
+                if (format === 'html') {
+                    output.innerHTML = changelog;
+                } else if (format === 'json') {
+                    output.innerHTML = `<pre style="white-space: pre-wrap; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;">${escapeHtml(changelog)}</pre>`;
+                } else {
+                    // Render markdown
+                    output.innerHTML = renderMarkdown(changelog);
+                }
+
+                // Store for copy/download
+                output.dataset.raw = changelog;
+                output.dataset.format = format;
+
+            } catch (error) {
+                loading.classList.remove('active');
+                output.style.display = 'block';
+                output.innerHTML = `<div style="color: #ef4444; padding: 20px;">
+                    <strong>Error:</strong> ${escapeHtml(error.message)}
+                    <p style="margin-top: 10px; color: #6b7280;">Make sure your API key is valid and has sufficient credits.</p>
+                </div>`;
+            }
+        }
+
+        function renderMarkdown(md) {
+            // Simple markdown renderer
+            let html = escapeHtml(md);
+
+            // Headers
+            html = html.replace(/^### (.+)$/gm, '<h3 style="margin: 16px 0 8px; font-size: 1rem;">$1</h3>');
+            html = html.replace(/^## (.+)$/gm, '<h2 style="margin: 20px 0 12px; font-size: 1.25rem;">$1</h2>');
+            html = html.replace(/^# (.+)$/gm, '<h2 style="margin: 0 0 16px; font-size: 1.5rem;">$1</h2>');
+
+            // Bold
+            html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+            // Lists
+            html = html.replace(/^- (.+)$/gm, '<li>$1</li>');
+            html = html.replace(/(<li>.*<\/li>\n?)+/g, '<ul style="margin: 0 0 16px 20px;">$&</ul>');
+
+            // Code
+            html = html.replace(/`([^`]+)`/g, '<code style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-family: monospace;">$1</code>');
+
+            // Paragraphs
+            html = html.replace(/\n\n/g, '</p><p style="margin-bottom: 12px;">');
+            html = '<p style="margin-bottom: 12px;">' + html + '</p>';
+
+            return html;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function copyOutput() {
+            const output = document.getElementById('output');
+            const raw = output.dataset.raw;
+
+            if (!raw) {
+                alert('Generate a changelog first');
+                return;
+            }
+
+            navigator.clipboard.writeText(raw).then(() => {
+                alert('Copied to clipboard!');
+            });
+        }
+
+        function downloadOutput() {
+            const output = document.getElementById('output');
+            const raw = output.dataset.raw;
+            const format = output.dataset.format;
+
+            if (!raw) {
+                alert('Generate a changelog first');
+                return;
+            }
+
+            const extensions = {
+                markdown: 'md',
+                html: 'html',
+                json: 'json',
+                keepachangelog: 'md'
+            };
+
+            const blob = new Blob([raw], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `CHANGELOG.${extensions[format] || 'md'}`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
